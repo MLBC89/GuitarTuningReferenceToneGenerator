@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Guitar Tuner Reference Tones</title>
+<style>
+  body {
+    font-family: sans-serif;
+    max-width: 320px;
+    margin: 2rem auto;
+    text-align: center;
+  }
+
+  select,
+  button {
+    width: 100%;
+    padding: 10px;
+    margin: 6px 0;
+    font-size: 16px;
+  }
+
+  .active {
+    background: #4caf50;
+    color: white;
+  }
+</style>
+</head>
+<body>
+
+<h2>Guitar Reference Tones</h2>
+
+<select id="waveform">
+  <option value="sine">Sine</option>
+  <option value="square">Square</option>
+  <option value="triangle">Triangle</option>
+</select>
+
+<button data-freq="82.41">E2 (Low E)</button>
+<button data-freq="110.00">A2</button>
+<button data-freq="146.83">D3</button>
+<button data-freq="196.00">G3</button>
+<button data-freq="246.94">B3</button>
+<button data-freq="329.63">E4 (High E)</button>
+
+<script>
+const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+let oscillator = null;
+let gainNode = null;
+let activeButton = null;
+
+function stopTone() {
+  if (oscillator) {
+    oscillator.stop();
+    oscillator.disconnect();
+    gainNode.disconnect();
+    oscillator = null;
+    gainNode = null;
+  }
+
+  if (activeButton) {
+    activeButton.classList.remove("active");
+    activeButton = null;
+  }
+}
+
+function playTone(freq, button) {
+  stopTone();
+
+  oscillator = audioCtx.createOscillator();
+  gainNode = audioCtx.createGain();
+
+  oscillator.type = document.getElementById("waveform").value;
+  oscillator.frequency.value = freq;
+
+  gainNode.gain.value = 0.15;
+
+  oscillator.connect(gainNode);
+  gainNode.connect(audioCtx.destination);
+
+  oscillator.start();
+
+  activeButton = button;
+  button.classList.add("active");
+}
+
+document.querySelectorAll("button[data-freq]").forEach(button => {
+  button.addEventListener("click", async () => {
+    await audioCtx.resume();
+
+    if (activeButton === button) {
+      stopTone();
+      return;
+    }
+
+    playTone(Number(button.dataset.freq), button);
+  });
+});
+
+window.addEventListener("beforeunload", stopTone);
+</script>
+
+</body>
+</html>
